@@ -1,0 +1,54 @@
+name: Build DSHIOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install build tools
+        run: |
+          brew install meson ninja lld
+          gem install xcodeproj
+
+      - name: Build emulator and Linux system
+        run: |
+          make emulator
+          make rootfs
+          make project
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project DSH.xcodeproj \
+            -scheme DSH \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/DSH.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../DSH-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSHIOS-unsigned-IPA
+          path: build/DSH-unsigned.ipa
+          retention-days: 7
