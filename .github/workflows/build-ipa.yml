@@ -17,9 +17,13 @@ jobs:
         with:
           node-version: 22
 
+      
       - name: Install build tools
         run: |
-          brew install meson ninja lld
+          brew install meson ninja lld libarchive
+          echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "CPPFLAGS=-I$(brew --prefix libarchive)/include" >> "$GITHUB_ENV"
+          echo "LDFLAGS=-L$(brew --prefix libarchive)/lib" >> "$GITHUB_ENV"
           gem install xcodeproj
 
       - name: Build emulator and Linux system
